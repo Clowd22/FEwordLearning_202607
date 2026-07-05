@@ -28,7 +28,7 @@
         }
         .app-container {
             width: 100%;
-            max-width: 900px;
+            max-width: 700px;
             padding: 20px;
             box-sizing: border-box;
         }
@@ -60,13 +60,11 @@
             margin-bottom: 25px;
         }
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 25px;
             text-align: left;
-            max-width: 400px;
-            margin-left: auto;
-            margin-right: auto;
+            width: 100%;
         }
-        .form-group label {
+        .form-group label.group-label {
             display: block;
             font-size: 0.85rem;
             color: var(--text-sub);
@@ -82,6 +80,44 @@
             background-color: #fafafa;
             color: var(--text-main);
             outline: none;
+            cursor: pointer;
+        }
+        
+        /* 複数選択チェックボックスのスタイル */
+        .checkbox-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            justify-content: flex-end;
+        }
+        .checkbox-actions button {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            width: auto;
+            box-shadow: none;
+        }
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+        .checkbox-label input {
+            margin-right: 8px;
+            width: 16px;
+            height: 16px;
             cursor: pointer;
         }
         
@@ -108,7 +144,7 @@
             letter-spacing: 0.05em;
         }
         
-        /* PC横長レイアウト制御 */
+        /* 縦型レイアウト固定 */
         .flashcard-inner {
             display: flex;
             flex-direction: column;
@@ -116,7 +152,6 @@
             margin-bottom: 40px;
         }
         .q-area, .a-area {
-            flex: 1;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -138,27 +173,9 @@
             font-size: 1.3rem;
             font-weight: bold;
             color: var(--danger);
-            display: none; /* 初期は完全に非表示 */
-            padding-top: 15px;
+            display: none;
+            padding-top: 25px;
             border-top: 2px dashed var(--border);
-        }
-        
-        @media(min-width: 768px) {
-            .flashcard-inner {
-                flex-direction: row;
-                align-items: stretch;
-            }
-            .q-area {
-                padding-right: 40px;
-                border-right: 1px dashed var(--border);
-            }
-            .a-area {
-                padding-left: 40px;
-            }
-            .answer-text {
-                border-top: none;
-                padding-top: 0;
-            }
         }
         
         /* ボタンスタイル */
@@ -203,24 +220,33 @@
             
             <div class="setup-wrapper" id="setupForm" style="display: none;">
                 <h2>学習設定</h2>
+                
                 <div class="form-group">
-                    <label>出題する章</label>
-                    <select id="chapterSelect"></select>
+                    <label class="group-label">出題する章（複数選択可）</label>
+                    <div class="checkbox-actions">
+                        <button type="button" class="btn-outline" id="checkAllBtn">すべて選択</button>
+                        <button type="button" class="btn-outline" id="uncheckAllBtn">すべて解除</button>
+                    </div>
+                    <div class="checkbox-group" id="chapterCheckboxes">
+                        </div>
                 </div>
+
                 <div class="form-group">
-                    <label>出題順</label>
+                    <label class="group-label">出題順</label>
                     <select id="orderSelect">
                         <option value="random">ランダムに出題</option>
                         <option value="sequential">順番通りに出題</option>
                     </select>
                 </div>
+                
                 <div class="form-group">
-                    <label>出題の向き（問題と答え）</label>
+                    <label class="group-label">出題の向き</label>
                     <select id="directionSelect">
                         <option value="normal">標準（意味 → 用語）</option>
                         <option value="reverse">逆出題（用語 → 意味）</option>
                     </select>
                 </div>
+                
                 <div class="btn-container">
                     <button class="btn-primary" id="startBtn">スタート</button>
                 </div>
@@ -252,6 +278,10 @@
                 <button class="btn-danger" id="incorrectBtn">× 間違えた</button>
                 <button class="btn-success" id="correctBtn">〇 覚えた</button>
             </div>
+
+            <div style="margin-top: 40px; text-align: center;">
+                <button class="btn-outline" id="interruptBtn" style="font-size: 0.9rem; padding: 10px 20px;">⏹ 中断して他の章を選ぶ</button>
+            </div>
         </div>
 
         <div id="step-result" class="step-section card">
@@ -272,7 +302,6 @@
     </div>
 
     <script>
-        // 章名のマッピング
         const chapterNames = {
             "1章": "第１章 基礎理論（1）",
             "2章": "第２章 基礎理論（2）",
@@ -309,7 +338,6 @@
             document.getElementById(stepId).classList.add('active');
         }
 
-        // GitHub Pages用に、同階層のCSVファイルをfetchで自動読み込み
         window.onload = function() {
             fetch('chapter_flashcards.csv')
                 .then(response => {
@@ -321,7 +349,7 @@
                     if (allFlashcards.length > 0) {
                         document.getElementById('loadingWrapper').style.display = 'none';
                         document.getElementById('setupForm').style.display = 'block';
-                        setupChapterSelect();
+                        setupChapterCheckboxes();
                     } else {
                         throw new Error('CSVデータが空です');
                     }
@@ -333,15 +361,12 @@
         };
 
         function parseCSV(text) {
-            // ダブルクォーテーションの処理などを加味したCSVパース
             const lines = text.split(/\r\n|\n/);
             allFlashcards = [];
-            // 1行目はヘッダーなので i=1 から開始
             for (let i = 1; i < lines.length; i++) {
                 const line = lines[i].trim();
                 if (!line) continue;
                 
-                // カンマで分割するが、ダブルクォートで囲まれたカンマは無視する正規表現
                 const parts = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
                 if (parts.length >= 3) {
                     allFlashcards.push({
@@ -353,33 +378,54 @@
             }
         }
 
-        function setupChapterSelect() {
-            const select = document.getElementById('chapterSelect');
-            select.innerHTML = '<option value="all">すべての章</option>';
+        function setupChapterCheckboxes() {
+            const container = document.getElementById('chapterCheckboxes');
+            container.innerHTML = ''; // 初期化
             
             const chapters = [...new Set(allFlashcards.map(card => card.chapter))];
             chapters.sort((a, b) => parseInt(a) - parseInt(b));
             
             chapters.forEach(chapter => {
-                const option = document.createElement('option');
-                option.value = chapter;
-                option.textContent = chapterNames[chapter] || chapter;
-                select.appendChild(option);
+                const label = document.createElement('label');
+                label.className = 'checkbox-label';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = chapter;
+                checkbox.checked = true; // デフォルトですべてチェック状態
+                
+                const textNode = document.createTextNode(chapterNames[chapter] || chapter);
+                
+                label.appendChild(checkbox);
+                label.appendChild(textNode);
+                container.appendChild(label);
             });
         }
 
+        // すべて選択 / すべて解除 ボタンの処理
+        document.getElementById('checkAllBtn').addEventListener('click', () => {
+            document.querySelectorAll('#chapterCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = true);
+        });
+        document.getElementById('uncheckAllBtn').addEventListener('click', () => {
+            document.querySelectorAll('#chapterCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+        });
+
         document.getElementById('startBtn').addEventListener('click', function() {
-            const selectedChapter = document.getElementById('chapterSelect').value;
+            // チェックされた章を取得
+            const checkedBoxes = Array.from(document.querySelectorAll('#chapterCheckboxes input[type="checkbox"]:checked'));
+            const selectedChapters = checkedBoxes.map(cb => cb.value);
+            
+            if (selectedChapters.length === 0) {
+                alert('章を1つ以上選択してください。');
+                return;
+            }
+
             const order = document.getElementById('orderSelect').value;
             const direction = document.getElementById('directionSelect').value;
-            
             isReverseMode = (direction === 'reverse');
 
-            if (selectedChapter === 'all') {
-                currentDeck = [...allFlashcards];
-            } else {
-                currentDeck = allFlashcards.filter(card => card.chapter === selectedChapter);
-            }
+            // 選択された章のデータのみ抽出
+            currentDeck = allFlashcards.filter(card => selectedChapters.includes(card.chapter));
 
             startQuiz(currentDeck, order);
         });
@@ -405,9 +451,7 @@
             }
         }
 
-        // 文字列の末尾を掃除する関数（逆出題時の答え用）
         function cleanDescriptionForAnswer(text) {
-            // 「〜を何というか？」「〜とは何か？」「〜は何か？」「〜は？」「〜か？」「〜？」を取り除く
             return text.replace(/(を何というか[？?]?|とは何か[？?]?|は何か[？?]?|[はか][？?]?|[？?]+)$/, '');
         }
 
@@ -419,12 +463,10 @@
             const fullChapterName = chapterNames[card.chapter] || card.chapter;
             document.getElementById('progressInfo').innerText = `${fullChapterName} • ${currentIndex + 1} / ${currentDeck.length}`;
             
-            // 出題の向きの制御
             if (isReverseMode) {
                 document.getElementById('qLabelText').innerText = "用語";
                 document.getElementById('aLabelText').innerText = "意味（答え）";
                 document.getElementById('question').innerText = card.term;
-                // 答えになる意味の文章を掃除する
                 document.getElementById('answer').innerText = cleanDescriptionForAnswer(card.description);
             } else {
                 document.getElementById('qLabelText').innerText = "意味";
@@ -433,7 +475,6 @@
                 document.getElementById('answer').innerText = card.term;
             }
 
-            // 完全に隠す
             document.getElementById('answer').style.display = 'none';
             document.getElementById('showBtnContainer').style.display = 'flex';
             document.getElementById('judgeBtns').style.display = 'none';
@@ -475,9 +516,14 @@
             showStep('step-result');
         }
 
-        // 間違えた問題だけやり直す時はランダム固定（覚え防止）
+        // 中断して設定画面に戻る処理
+        document.getElementById('interruptBtn').addEventListener('click', function() {
+            if(confirm('クイズを中断して設定画面に戻りますか？')) {
+                showStep('step-setup');
+            }
+        });
+
         document.getElementById('retryBtn').addEventListener('click', function() { startQuiz(incorrectDeck, 'random'); });
-        
         document.getElementById('resetBtn').addEventListener('click', function() { showStep('step-setup'); });
     </script>
 </body>
