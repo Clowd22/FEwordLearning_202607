@@ -189,7 +189,7 @@
         .score { font-size: 4rem; font-weight: bold; color: var(--text-main); margin: 20px 0; }
         .score span { color: var(--primary); }
 
-        /* 学習記録画面 (Stats) */
+        /* 学習記録画面 */
         .stats-table {
             width: 100%;
             border-collapse: collapse;
@@ -219,6 +219,20 @@
         }
         .weak-meta { font-size: 0.75rem; color: var(--danger); font-weight: bold; margin-bottom: 5px; }
         .weak-term { font-size: 1rem; font-weight: bold; color: var(--text-main); }
+        
+        /* 外部リンク */
+        .external-link {
+            display: inline-block;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--border);
+            font-size: 0.9rem;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.2s ease;
+        }
+        .external-link:hover { color: var(--primary-hover); text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -260,9 +274,13 @@
                 <div class="btn-container">
                     <button class="btn-primary" id="startBtn">スタート</button>
                 </div>
-                <div style="margin-top: 30px;">
+                <div style="margin-top: 20px;">
                     <button class="btn-outline" id="viewStatsBtn" style="width: 100%; max-width: 300px;">📊 学習記録を見る</button>
                 </div>
+                
+                <a href="https://docs.google.com/spreadsheets/d/1tPZGDi4VstLrUddTutSZ9pAhT-BQ4l1-uTz8lClkZLo/edit?usp=sharing" target="_blank" class="external-link">
+                    📝 問題を追加・修正したい方はこちら<br>（スプレッドシートが開きます）
+                </a>
             </div>
         </div>
 
@@ -365,7 +383,6 @@
         let correctCount = 0;
         let isReverseMode = false;
 
-        // LocalStorageキー
         const STATS_KEY = 'flashcard_stats_v1';
         let statsData = { chapters: {}, questions: {} };
 
@@ -379,16 +396,13 @@
             localStorage.setItem(STATS_KEY, JSON.stringify(statsData));
         }
 
-        // 解答結果を記録する関数
         function recordAnswer(card, isCorrect) {
-            // 章の記録
             if (!statsData.chapters[card.chapter]) {
                 statsData.chapters[card.chapter] = { playCount: 0, correctCount: 0, totalCount: 0 };
             }
             statsData.chapters[card.chapter].totalCount++;
             if (isCorrect) statsData.chapters[card.chapter].correctCount++;
 
-            // 問題単位の記録（用語をユニークキーとする）
             const qKey = card.chapter + "::" + card.term;
             if (!statsData.questions[qKey]) {
                 statsData.questions[qKey] = { chapter: card.chapter, term: card.term, desc: card.description, correct: 0, incorrect: 0 };
@@ -401,7 +415,6 @@
             saveStats();
         }
 
-        // 章ごとのプレイ回数を記録（クイズ開始時）
         function recordChapterPlay(chapters) {
             chapters.forEach(ch => {
                 if (!statsData.chapters[ch]) {
@@ -418,8 +431,12 @@
         }
 
         window.onload = function() {
-            loadStats(); // 記録を読み込み
-            fetch('chapter_flashcards.csv')
+            loadStats();
+            
+            // スプレッドシートからCSVとして直接エクスポートするURL
+            const csvUrl = `https://docs.google.com/spreadsheets/d/e/2PACX-1vRGguv_Ab84Vb5uXbS0S9K17DdMjDiVCWbnm59QjOAvT8WMyyS-LTqFqDKWrEkZP01pj33hb8nRkhDx/pub?gid=0&single=true&output=csv`;
+            
+            fetch(csvUrl)
                 .then(response => {
                     if (!response.ok) throw new Error('Network response was not ok');
                     return response.text();
@@ -435,7 +452,7 @@
                     }
                 })
                 .catch(error => {
-                    document.querySelector('#loadingWrapper p').innerText = 'データの読み込みに失敗しました。chapter_flashcards.csv を確認してください。';
+                    document.querySelector('#loadingWrapper p').innerText = 'データの読み込みに失敗しました。スプレッドシートのアクセス権限を確認してください。';
                 });
         };
 
@@ -491,7 +508,6 @@
                 return;
             }
 
-            // 選ばれた章のプレイ回数を記録
             recordChapterPlay(selectedChapters);
 
             const order = document.getElementById('orderSelect').value;
@@ -600,7 +616,6 @@
         document.getElementById('retryBtn').addEventListener('click', function() { startQuiz(incorrectDeck, 'random'); });
         document.getElementById('resetBtn').addEventListener('click', function() { showStep('step-setup'); });
 
-        // 学習記録画面の描画処理
         document.getElementById('viewStatsBtn').addEventListener('click', function() {
             renderStats();
             showStep('step-stats');
@@ -617,7 +632,6 @@
         });
 
         function renderStats() {
-            // 章ごとの成績表構築
             const tbody = document.querySelector('#chapterStatsTable tbody');
             tbody.innerHTML = '';
             
@@ -626,7 +640,6 @@
                 const acc = data.totalCount > 0 ? Math.round((data.correctCount / data.totalCount) * 100) : 0;
                 return { chapter: ch, ...data, accuracy: acc };
             });
-            // 正答率の低い順（苦手な章順）にソート
             chapterArr.sort((a, b) => a.accuracy - b.accuracy);
 
             if (chapterArr.length === 0) {
@@ -644,12 +657,11 @@
                 });
             }
 
-            // 苦手な問題リスト構築 (間違えた回数が多い順トップ30)
             const ul = document.getElementById('weakQuestionsList');
             ul.innerHTML = '';
             
             const qArr = Object.values(statsData.questions).filter(q => q.incorrect > 0);
-            qArr.sort((a, b) => b.incorrect - a.incorrect); // 降順
+            qArr.sort((a, b) => b.incorrect - a.incorrect); 
             const topQs = qArr.slice(0, 30);
 
             if (topQs.length === 0) {
