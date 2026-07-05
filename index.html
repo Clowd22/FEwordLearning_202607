@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用語問題</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .step-section {
+            display: none;
+            animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .step-section.active {
+            display: block;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            padding: 40px;
+        }
+        
+        /* Step 1: セットアップ画面 */
+        .setup-wrapper {
+            text-align: center;
+        }
+        .setup-wrapper h2 {
+            font-size: 1.2rem;
+            color: var(--text-main);
+            margin-bottom: 25px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: #fafafa;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+        }
+        
+        /* Step 2: クイズ画面 */
+        .progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+        .meta-info {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: 600;
+            margin-bottom: 20px;
+            letter-spacing: 0.05em;
+        }
+        
+        /* PC横長レイアウト制御 */
+        .flashcard-inner {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        .q-area, .a-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .q-label, .a-label {
+            font-size: 0.75rem;
+            color: var(--text-sub);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: bold;
+        }
+        .question-text {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            font-weight: bold;
+        }
+        .answer-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--danger);
+            display: none; /* 初期は完全に非表示 */
+            padding-top: 15px;
+            border-top: 2px dashed var(--border);
+        }
+        
+        @media(min-width: 768px) {
+            .flashcard-inner {
+                flex-direction: row;
+                align-items: stretch;
+            }
+            .q-area {
+                padding-right: 40px;
+                border-right: 1px dashed var(--border);
+            }
+            .a-area {
+                padding-left: 40px;
+            }
+            .answer-text {
+                border-top: none;
+                padding-top: 0;
+            }
+        }
+        
+        /* ボタンスタイル */
+        .btn-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        button {
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .btn-primary { background: var(--primary); color: white; width: 100%; max-width: 300px;}
+        .btn-success { background: var(--success); color: white; flex: 1; max-width: 200px;}
+        .btn-danger { background: var(--danger); color: white; flex: 1; max-width: 200px;}
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-sub); }
+        
+        /* 結果画面 */
+        .result-box { text-align: center; }
+        .score { font-size: 4rem; font-weight: bold; color: var(--text-main); margin: 20px 0; }
+        .score span { color: var(--primary); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        
+        <div id="step-setup" class="step-section active card">
+            <div class="setup-wrapper" id="loadingWrapper">
+                <p style="color: var(--primary); font-weight: bold;">データを読み込み中...</p>
+            </div>
+            
+            <div class="setup-wrapper" id="setupForm" style="display: none;">
+                <h2>学習設定</h2>
+                <div class="form-group">
+                    <label>出題する章</label>
+                    <select id="chapterSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label>出題順</label>
+                    <select id="orderSelect">
+                        <option value="random">ランダムに出題</option>
+                        <option value="sequential">順番通りに出題</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>出題の向き（問題と答え）</label>
+                    <select id="directionSelect">
+                        <option value="normal">標準（意味 → 用語）</option>
+                        <option value="reverse">逆出題（用語 → 意味）</option>
+                    </select>
+                </div>
+                <div class="btn-container">
+                    <button class="btn-primary" id="startBtn">スタート</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="step-quiz" class="step-section card">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="meta-info" id="progressInfo"></div>
+            
+            <div class="flashcard-inner">
+                <div class="q-area">
+                    <div class="q-label" id="qLabelText">Question</div>
+                    <div class="question-text" id="question"></div>
+                </div>
+                <div class="a-area">
+                    <div class="a-label" id="aLabelText">Answer</div>
+                    <div class="answer-text" id="answer"></div>
+                </div>
+            </div>
+            
+            <div class="btn-container" id="showBtnContainer">
+                <button class="btn-primary" id="showBtn">答えを見る</button>
+            </div>
+            
+            <div class="btn-container" id="judgeBtns" style="display: none;">
+                <button class="btn-danger" id="incorrectBtn">× 間違えた</button>
+                <button class="btn-success" id="correctBtn">〇 覚えた</button>
+            </div>
+        </div>
+
+        <div id="step-result" class="step-section card">
+            <div class="result-box">
+                <div class="q-label">Result</div>
+                <div class="score"><span id="accuracyRate"></span>%</div>
+                <p style="margin-bottom: 40px; color: var(--text-sub); font-weight: bold;">
+                    正解: <span id="correctCountText"></span> 問 / 全 <span id="totalCountText"></span> 問
+                </p>
+                
+                <div class="btn-container" style="flex-direction: column; align-items: center;">
+                    <button class="btn-danger" id="retryBtn" style="width: 100%; max-width: 300px; display: none;">間違えた問題だけやり直す</button>
+                    <button class="btn-outline" id="resetBtn" style="width: 100%; max-width: 300px;">設定に戻る</button>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // 章名のマッピング
+        const chapterNames = {
+            "1章": "第１章 基礎理論（1）",
+            "2章": "第２章 基礎理論（2）",
+            "3章": "第３章 アルゴリズムとプログラミング",
+            "4章": "第４章 コンピュータの構成要素",
+            "5章": "第５章 システムの構成要素",
+            "6章": "第６章 ソフトウェア",
+            "7章": "第７章 ハードウェア",
+            "8章": "第８章 ヒューマンインタフェースとマルチメディア",
+            "9章": "第９章 データベース",
+            "10章": "第10章 ネットワーク",
+            "11章": "第11章 情報セキュリティ",
+            "12章": "第12章 システム開発",
+            "13章": "第13章 ソフトウェア開発手法",
+            "14章": "第14章 プロジェクトマネジメント",
+            "15章": "第15章 サービスマネジメントとシステム監査",
+            "16章": "第16章 システム戦略",
+            "17章": "第17章 システム企画",
+            "18章": "第18章 経営戦略マネジメント",
+            "19章": "第19章 ビジネスインダストリ",
+            "20章": "第20章 企業活動",
+            "21章": "第21章 法務"
+        };
+
+        let allFlashcards = []; 
+        let currentDeck = [];   
+        let incorrectDeck = []; 
+        let currentIndex = 0;
+        let correctCount = 0;
+        let isReverseMode = false;
+
+        function showStep(stepId) {
+            document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(stepId).classList.add('active');
+        }
+
+        // GitHub Pages用に、同階層のCSVファイルをfetchで自動読み込み
+        window.onload = function() {
+            fetch('chapter_flashcards.csv')
+                .then(response => {
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    return response.text();
+                })
+                .then(text => {
+                    parseCSV(text);
+                    if (allFlashcards.length > 0) {
+                        document.getElementById('loadingWrapper').style.display = 'none';
+                        document.getElementById('setupForm').style.display = 'block';
+                        setupChapterSelect();
+                    } else {
+                        throw new Error('CSVデータが空です');
+                    }
+                })
+                .catch(error => {
+                    document.querySelector('#loadingWrapper p').innerText = 'データの読み込みに失敗しました。chapter_flashcards.csv が同じフォルダにあるか確認してください。';
+                    console.error('Error fetching CSV:', error);
+                });
+        };
+
+        function parseCSV(text) {
+            // ダブルクォーテーションの処理などを加味したCSVパース
+            const lines = text.split(/\r\n|\n/);
+            allFlashcards = [];
+            // 1行目はヘッダーなので i=1 から開始
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                // カンマで分割するが、ダブルクォートで囲まれたカンマは無視する正規表現
+                const parts = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+                if (parts.length >= 3) {
+                    allFlashcards.push({
+                        chapter: parts[0].replace(/^"|"$/g, '').trim(),
+                        term: parts[1].replace(/^"|"$/g, '').trim(),
+                        description: parts[2].replace(/^"|"$/g, '').trim()
+                    });
+                }
+            }
+        }
+
+        function setupChapterSelect() {
+            const select = document.getElementById('chapterSelect');
+            select.innerHTML = '<option value="all">すべての章</option>';
+            
+            const chapters = [...new Set(allFlashcards.map(card => card.chapter))];
+            chapters.sort((a, b) => parseInt(a) - parseInt(b));
+            
+            chapters.forEach(chapter => {
+                const option = document.createElement('option');
+                option.value = chapter;
+                option.textContent = chapterNames[chapter] || chapter;
+                select.appendChild(option);
+            });
+        }
+
+        document.getElementById('startBtn').addEventListener('click', function() {
+            const selectedChapter = document.getElementById('chapterSelect').value;
+            const order = document.getElementById('orderSelect').value;
+            const direction = document.getElementById('directionSelect').value;
+            
+            isReverseMode = (direction === 'reverse');
+
+            if (selectedChapter === 'all') {
+                currentDeck = [...allFlashcards];
+            } else {
+                currentDeck = allFlashcards.filter(card => card.chapter === selectedChapter);
+            }
+
+            startQuiz(currentDeck, order);
+        });
+
+        function startQuiz(deck, order) {
+            currentDeck = [...deck];
+            incorrectDeck = [];
+            currentIndex = 0;
+            correctCount = 0;
+
+            if (order === 'random') {
+                shuffleArray(currentDeck);
+            }
+            
+            showCard();
+            showStep('step-quiz');
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 文字列の末尾を掃除する関数（逆出題時の答え用）
+        function cleanDescriptionForAnswer(text) {
+            // 「〜を何というか？」「〜とは何か？」「〜は何か？」「〜は？」「〜か？」「〜？」を取り除く
+            return text.replace(/(を何というか[？?]?|とは何か[？?]?|は何か[？?]?|[はか][？?]?|[？?]+)$/, '');
+        }
+
+        function showCard() {
+            const card = currentDeck[currentIndex];
+            const progressPercent = ((currentIndex) / currentDeck.length) * 100;
+            document.getElementById('progressBar').style.width = `${progressPercent}%`;
+            
+            const fullChapterName = chapterNames[card.chapter] || card.chapter;
+            document.getElementById('progressInfo').innerText = `${fullChapterName} • ${currentIndex + 1} / ${currentDeck.length}`;
+            
+            // 出題の向きの制御
+            if (isReverseMode) {
+                document.getElementById('qLabelText').innerText = "用語";
+                document.getElementById('aLabelText').innerText = "意味（答え）";
+                document.getElementById('question').innerText = card.term;
+                // 答えになる意味の文章を掃除する
+                document.getElementById('answer').innerText = cleanDescriptionForAnswer(card.description);
+            } else {
+                document.getElementById('qLabelText').innerText = "意味";
+                document.getElementById('aLabelText').innerText = "用語（答え）";
+                document.getElementById('question').innerText = card.description;
+                document.getElementById('answer').innerText = card.term;
+            }
+
+            // 完全に隠す
+            document.getElementById('answer').style.display = 'none';
+            document.getElementById('showBtnContainer').style.display = 'flex';
+            document.getElementById('judgeBtns').style.display = 'none';
+        }
+
+        document.getElementById('showBtn').addEventListener('click', function() {
+            document.getElementById('answer').style.display = 'block';
+            document.getElementById('showBtnContainer').style.display = 'none';
+            document.getElementById('judgeBtns').style.display = 'flex';
+        });
+
+        document.getElementById('correctBtn').addEventListener('click', function() { correctCount++; nextCard(); });
+        document.getElementById('incorrectBtn').addEventListener('click', function() { incorrectDeck.push(currentDeck[currentIndex]); nextCard(); });
+
+        function nextCard() {
+            currentIndex++;
+            if (currentIndex < currentDeck.length) {
+                showCard();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            const total = currentDeck.length;
+            const accuracy = Math.round((correctCount / total) * 100);
+            
+            document.getElementById('progressBar').style.width = `100%`;
+            document.getElementById('accuracyRate').innerText = accuracy;
+            document.getElementById('correctCountText').innerText = correctCount;
+            document.getElementById('totalCountText').innerText = total;
+
+            const retryBtn = document.getElementById('retryBtn');
+            if (incorrectDeck.length > 0) {
+                retryBtn.style.display = 'block';
+            } else {
+                retryBtn.style.display = 'none';
+            }
+            showStep('step-result');
+        }
+
+        // 間違えた問題だけやり直す時はランダム固定（覚え防止）
+        document.getElementById('retryBtn').addEventListener('click', function() { startQuiz(incorrectDeck, 'random'); });
+        
+        document.getElementById('resetBtn').addEventListener('click', function() { showStep('step-setup'); });
+    </script>
+</body>
+</html>
