@@ -50,10 +50,8 @@
             padding: 40px;
         }
         
-        /* Step 1: セットアップ画面 */
-        .setup-wrapper {
-            text-align: center;
-        }
+        /* 共通設定 */
+        .setup-wrapper { text-align: center; }
         .setup-wrapper h2 {
             font-size: 1.2rem;
             color: var(--text-main);
@@ -83,7 +81,7 @@
             cursor: pointer;
         }
         
-        /* 複数選択チェックボックスのスタイル */
+        /* チェックボックス */
         .checkbox-actions {
             display: flex;
             gap: 10px;
@@ -114,14 +112,9 @@
             color: var(--text-main);
             cursor: pointer;
         }
-        .checkbox-label input {
-            margin-right: 8px;
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
-        }
+        .checkbox-label input { margin-right: 8px; width: 16px; height: 16px; cursor: pointer; }
         
-        /* Step 2: クイズ画面 */
+        /* クイズ画面 */
         .progress-bar-container {
             width: 100%;
             height: 4px;
@@ -143,19 +136,13 @@
             margin-bottom: 20px;
             letter-spacing: 0.05em;
         }
-        
-        /* 縦型レイアウト固定 */
         .flashcard-inner {
             display: flex;
             flex-direction: column;
             gap: 30px;
             margin-bottom: 40px;
         }
-        .q-area, .a-area {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
+        .q-area, .a-area { display: flex; flex-direction: column; justify-content: center; }
         .q-label, .a-label {
             font-size: 0.75rem;
             color: var(--text-sub);
@@ -164,11 +151,7 @@
             letter-spacing: 0.1em;
             font-weight: bold;
         }
-        .question-text {
-            font-size: 1.25rem;
-            line-height: 1.6;
-            font-weight: bold;
-        }
+        .question-text { font-size: 1.25rem; line-height: 1.6; font-weight: bold; }
         .answer-text {
             font-size: 1.3rem;
             font-weight: bold;
@@ -178,7 +161,7 @@
             border-top: 2px dashed var(--border);
         }
         
-        /* ボタンスタイル */
+        /* ボタン類 */
         .btn-container {
             display: flex;
             gap: 15px;
@@ -195,10 +178,7 @@
             transition: all 0.2s ease;
             box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         .btn-primary { background: var(--primary); color: white; width: 100%; max-width: 300px;}
         .btn-success { background: var(--success); color: white; flex: 1; max-width: 200px;}
         .btn-danger { background: var(--danger); color: white; flex: 1; max-width: 200px;}
@@ -208,6 +188,37 @@
         .result-box { text-align: center; }
         .score { font-size: 4rem; font-weight: bold; color: var(--text-main); margin: 20px 0; }
         .score span { color: var(--primary); }
+
+        /* 学習記録画面 (Stats) */
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+        .stats-table th, .stats-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+        .stats-table th { background: #fafafa; color: var(--text-sub); font-size: 0.8rem; }
+        .stats-table td.num { text-align: right; font-weight: bold; }
+        
+        .weak-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 30px 0;
+            text-align: left;
+        }
+        .weak-list li {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+        }
+        .weak-meta { font-size: 0.75rem; color: var(--danger); font-weight: bold; margin-bottom: 5px; }
+        .weak-term { font-size: 1rem; font-weight: bold; color: var(--text-main); }
     </style>
 </head>
 <body>
@@ -227,8 +238,7 @@
                         <button type="button" class="btn-outline" id="checkAllBtn">すべて選択</button>
                         <button type="button" class="btn-outline" id="uncheckAllBtn">すべて解除</button>
                     </div>
-                    <div class="checkbox-group" id="chapterCheckboxes">
-                        </div>
+                    <div class="checkbox-group" id="chapterCheckboxes"></div>
                 </div>
 
                 <div class="form-group">
@@ -249,6 +259,9 @@
                 
                 <div class="btn-container">
                     <button class="btn-primary" id="startBtn">スタート</button>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button class="btn-outline" id="viewStatsBtn" style="width: 100%; max-width: 300px;">📊 学習記録を見る</button>
                 </div>
             </div>
         </div>
@@ -280,7 +293,7 @@
             </div>
 
             <div style="margin-top: 40px; text-align: center;">
-                <button class="btn-outline" id="interruptBtn" style="font-size: 0.9rem; padding: 10px 20px;">⏹ 中断して他の章を選ぶ</button>
+                <button class="btn-outline" id="interruptBtn" style="font-size: 0.9rem; padding: 10px 20px;">⏹ 中断して設定に戻る</button>
             </div>
         </div>
 
@@ -298,32 +311,51 @@
                 </div>
             </div>
         </div>
+
+        <div id="step-stats" class="step-section card">
+            <div class="setup-wrapper">
+                <h2>📊 学習記録ダッシュボード</h2>
+                
+                <div class="form-group">
+                    <label class="group-label">章ごとの成績（正答率順）</label>
+                    <div style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
+                        <table class="stats-table" id="chapterStatsTable">
+                            <thead>
+                                <tr>
+                                    <th>章</th>
+                                    <th style="text-align: right;">学習回数</th>
+                                    <th style="text-align: right;">解答数</th>
+                                    <th style="text-align: right;">正答率</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="group-label">⚠️ 苦手な問題 トップ30</label>
+                    <ul class="weak-list" id="weakQuestionsList"></ul>
+                </div>
+
+                <div class="btn-container" style="flex-direction: column; align-items: center;">
+                    <button class="btn-primary" id="backFromStatsBtn" style="width: 100%; max-width: 300px;">設定に戻る</button>
+                    <button class="btn-outline" id="clearStatsBtn" style="width: 100%; max-width: 300px; margin-top: 10px; color: var(--danger); font-size: 0.85rem;">記録をすべてリセット</button>
+                </div>
+            </div>
+        </div>
         
     </div>
 
     <script>
         const chapterNames = {
-            "1章": "第１章 基礎理論（1）",
-            "2章": "第２章 基礎理論（2）",
-            "3章": "第３章 アルゴリズムとプログラミング",
-            "4章": "第４章 コンピュータの構成要素",
-            "5章": "第５章 システムの構成要素",
-            "6章": "第６章 ソフトウェア",
-            "7章": "第７章 ハードウェア",
-            "8章": "第８章 ヒューマンインタフェースとマルチメディア",
-            "9章": "第９章 データベース",
-            "10章": "第10章 ネットワーク",
-            "11章": "第11章 情報セキュリティ",
-            "12章": "第12章 システム開発",
-            "13章": "第13章 ソフトウェア開発手法",
-            "14章": "第14章 プロジェクトマネジメント",
-            "15章": "第15章 サービスマネジメントとシステム監査",
-            "16章": "第16章 システム戦略",
-            "17章": "第17章 システム企画",
-            "18章": "第18章 経営戦略マネジメント",
-            "19章": "第19章 ビジネスインダストリ",
-            "20章": "第20章 企業活動",
-            "21章": "第21章 法務"
+            "1章": "第１章 基礎理論（1）", "2章": "第２章 基礎理論（2）", "3章": "第３章 アルゴリズムとプログラミング",
+            "4章": "第４章 コンピュータの構成要素", "5章": "第５章 システムの構成要素", "6章": "第６章 ソフトウェア",
+            "7章": "第７章 ハードウェア", "8章": "第８章 ヒューマンインタフェースとマルチメディア", "9章": "第９章 データベース",
+            "10章": "第10章 ネットワーク", "11章": "第11章 情報セキュリティ", "12章": "第12章 システム開発",
+            "13章": "第13章 ソフトウェア開発手法", "14章": "第14章 プロジェクトマネジメント", "15章": "第15章 サービスマネジメントとシステム監査",
+            "16章": "第16章 システム戦略", "17章": "第17章 システム企画", "18章": "第18章 経営戦略マネジメント",
+            "19章": "第19章 ビジネスインダストリ", "20章": "第20章 企業活動", "21章": "第21章 法務"
         };
 
         let allFlashcards = []; 
@@ -333,12 +365,60 @@
         let correctCount = 0;
         let isReverseMode = false;
 
+        // LocalStorageキー
+        const STATS_KEY = 'flashcard_stats_v1';
+        let statsData = { chapters: {}, questions: {} };
+
+        function loadStats() {
+            const saved = localStorage.getItem(STATS_KEY);
+            if (saved) {
+                try { statsData = JSON.parse(saved); } catch(e) { console.error(e); }
+            }
+        }
+        function saveStats() {
+            localStorage.setItem(STATS_KEY, JSON.stringify(statsData));
+        }
+
+        // 解答結果を記録する関数
+        function recordAnswer(card, isCorrect) {
+            // 章の記録
+            if (!statsData.chapters[card.chapter]) {
+                statsData.chapters[card.chapter] = { playCount: 0, correctCount: 0, totalCount: 0 };
+            }
+            statsData.chapters[card.chapter].totalCount++;
+            if (isCorrect) statsData.chapters[card.chapter].correctCount++;
+
+            // 問題単位の記録（用語をユニークキーとする）
+            const qKey = card.chapter + "::" + card.term;
+            if (!statsData.questions[qKey]) {
+                statsData.questions[qKey] = { chapter: card.chapter, term: card.term, desc: card.description, correct: 0, incorrect: 0 };
+            }
+            if (isCorrect) {
+                statsData.questions[qKey].correct++;
+            } else {
+                statsData.questions[qKey].incorrect++;
+            }
+            saveStats();
+        }
+
+        // 章ごとのプレイ回数を記録（クイズ開始時）
+        function recordChapterPlay(chapters) {
+            chapters.forEach(ch => {
+                if (!statsData.chapters[ch]) {
+                    statsData.chapters[ch] = { playCount: 0, correctCount: 0, totalCount: 0 };
+                }
+                statsData.chapters[ch].playCount++;
+            });
+            saveStats();
+        }
+
         function showStep(stepId) {
             document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
             document.getElementById(stepId).classList.add('active');
         }
 
         window.onload = function() {
+            loadStats(); // 記録を読み込み
             fetch('chapter_flashcards.csv')
                 .then(response => {
                     if (!response.ok) throw new Error('Network response was not ok');
@@ -355,8 +435,7 @@
                     }
                 })
                 .catch(error => {
-                    document.querySelector('#loadingWrapper p').innerText = 'データの読み込みに失敗しました。chapter_flashcards.csv が同じフォルダにあるか確認してください。';
-                    console.error('Error fetching CSV:', error);
+                    document.querySelector('#loadingWrapper p').innerText = 'データの読み込みに失敗しました。chapter_flashcards.csv を確認してください。';
                 });
         };
 
@@ -366,7 +445,6 @@
             for (let i = 1; i < lines.length; i++) {
                 const line = lines[i].trim();
                 if (!line) continue;
-                
                 const parts = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
                 if (parts.length >= 3) {
                     allFlashcards.push({
@@ -380,29 +458,23 @@
 
         function setupChapterCheckboxes() {
             const container = document.getElementById('chapterCheckboxes');
-            container.innerHTML = ''; // 初期化
-            
+            container.innerHTML = ''; 
             const chapters = [...new Set(allFlashcards.map(card => card.chapter))];
             chapters.sort((a, b) => parseInt(a) - parseInt(b));
             
             chapters.forEach(chapter => {
                 const label = document.createElement('label');
                 label.className = 'checkbox-label';
-                
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
                 checkbox.value = chapter;
-                checkbox.checked = true; // デフォルトですべてチェック状態
-                
-                const textNode = document.createTextNode(chapterNames[chapter] || chapter);
-                
+                checkbox.checked = true;
                 label.appendChild(checkbox);
-                label.appendChild(textNode);
+                label.appendChild(document.createTextNode(chapterNames[chapter] || chapter));
                 container.appendChild(label);
             });
         }
 
-        // すべて選択 / すべて解除 ボタンの処理
         document.getElementById('checkAllBtn').addEventListener('click', () => {
             document.querySelectorAll('#chapterCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = true);
         });
@@ -411,7 +483,6 @@
         });
 
         document.getElementById('startBtn').addEventListener('click', function() {
-            // チェックされた章を取得
             const checkedBoxes = Array.from(document.querySelectorAll('#chapterCheckboxes input[type="checkbox"]:checked'));
             const selectedChapters = checkedBoxes.map(cb => cb.value);
             
@@ -420,11 +491,12 @@
                 return;
             }
 
+            // 選ばれた章のプレイ回数を記録
+            recordChapterPlay(selectedChapters);
+
             const order = document.getElementById('orderSelect').value;
             const direction = document.getElementById('directionSelect').value;
             isReverseMode = (direction === 'reverse');
-
-            // 選択された章のデータのみ抽出
             currentDeck = allFlashcards.filter(card => selectedChapters.includes(card.chapter));
 
             startQuiz(currentDeck, order);
@@ -436,10 +508,7 @@
             currentIndex = 0;
             correctCount = 0;
 
-            if (order === 'random') {
-                shuffleArray(currentDeck);
-            }
-            
+            if (order === 'random') shuffleArray(currentDeck);
             showCard();
             showStep('step-quiz');
         }
@@ -486,8 +555,17 @@
             document.getElementById('judgeBtns').style.display = 'flex';
         });
 
-        document.getElementById('correctBtn').addEventListener('click', function() { correctCount++; nextCard(); });
-        document.getElementById('incorrectBtn').addEventListener('click', function() { incorrectDeck.push(currentDeck[currentIndex]); nextCard(); });
+        document.getElementById('correctBtn').addEventListener('click', function() { 
+            recordAnswer(currentDeck[currentIndex], true);
+            correctCount++; 
+            nextCard(); 
+        });
+        
+        document.getElementById('incorrectBtn').addEventListener('click', function() { 
+            recordAnswer(currentDeck[currentIndex], false);
+            incorrectDeck.push(currentDeck[currentIndex]); 
+            nextCard(); 
+        });
 
         function nextCard() {
             currentIndex++;
@@ -516,15 +594,78 @@
             showStep('step-result');
         }
 
-        // 中断して設定画面に戻る処理
         document.getElementById('interruptBtn').addEventListener('click', function() {
-            if(confirm('クイズを中断して設定画面に戻りますか？')) {
-                showStep('step-setup');
+            if(confirm('クイズを中断して設定画面に戻りますか？')) showStep('step-setup');
+        });
+        document.getElementById('retryBtn').addEventListener('click', function() { startQuiz(incorrectDeck, 'random'); });
+        document.getElementById('resetBtn').addEventListener('click', function() { showStep('step-setup'); });
+
+        // 学習記録画面の描画処理
+        document.getElementById('viewStatsBtn').addEventListener('click', function() {
+            renderStats();
+            showStep('step-stats');
+        });
+        
+        document.getElementById('backFromStatsBtn').addEventListener('click', function() { showStep('step-setup'); });
+        
+        document.getElementById('clearStatsBtn').addEventListener('click', function() {
+            if(confirm('本当に学習記録をすべてリセットしますか？（この操作は取り消せません）')) {
+                statsData = { chapters: {}, questions: {} };
+                saveStats();
+                renderStats();
             }
         });
 
-        document.getElementById('retryBtn').addEventListener('click', function() { startQuiz(incorrectDeck, 'random'); });
-        document.getElementById('resetBtn').addEventListener('click', function() { showStep('step-setup'); });
+        function renderStats() {
+            // 章ごとの成績表構築
+            const tbody = document.querySelector('#chapterStatsTable tbody');
+            tbody.innerHTML = '';
+            
+            const chapterArr = Object.keys(statsData.chapters).map(ch => {
+                const data = statsData.chapters[ch];
+                const acc = data.totalCount > 0 ? Math.round((data.correctCount / data.totalCount) * 100) : 0;
+                return { chapter: ch, ...data, accuracy: acc };
+            });
+            // 正答率の低い順（苦手な章順）にソート
+            chapterArr.sort((a, b) => a.accuracy - b.accuracy);
+
+            if (chapterArr.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-sub);">記録がありません</td></tr>';
+            } else {
+                chapterArr.forEach(ch => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${chapterNames[ch.chapter] || ch.chapter}</td>
+                        <td class="num">${ch.playCount}回</td>
+                        <td class="num">${ch.totalCount}問</td>
+                        <td class="num" style="color: ${ch.accuracy < 60 ? 'var(--danger)' : 'inherit'}">${ch.accuracy}%</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // 苦手な問題リスト構築 (間違えた回数が多い順トップ30)
+            const ul = document.getElementById('weakQuestionsList');
+            ul.innerHTML = '';
+            
+            const qArr = Object.values(statsData.questions).filter(q => q.incorrect > 0);
+            qArr.sort((a, b) => b.incorrect - a.incorrect); // 降順
+            const topQs = qArr.slice(0, 30);
+
+            if (topQs.length === 0) {
+                ul.innerHTML = '<li style="text-align:center; background:transparent; border:none;">間違えた問題の記録はありません👍</li>';
+            } else {
+                topQs.forEach(q => {
+                    const totalAttempts = q.correct + q.incorrect;
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <div class="weak-meta">${chapterNames[q.chapter] || q.chapter} • 間違えた回数: ${q.incorrect}回 / 挑戦: ${totalAttempts}回</div>
+                        <div class="weak-term">${q.term}</div>
+                    `;
+                    ul.appendChild(li);
+                });
+            }
+        }
     </script>
 </body>
 </html>
